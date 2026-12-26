@@ -1,5 +1,5 @@
 // Cambia VERSION en cada despliegue: es lo que dispara la actualización de los archivos en caché.
-const PREFIX='espalda-',VERSION=PREFIX+'2';
+const PREFIX='espalda-',VERSION=PREFIX+'3';
 const FILES=['./','index.html','figura.js','datos.js','app.js','rubik.woff2','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 // El origen se comparte con el sitio principal: solo se borran las cachés propias.
