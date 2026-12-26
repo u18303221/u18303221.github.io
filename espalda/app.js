@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i);
 const EX=[
 {id:'tilt',n:'Báscula de pelvis',zone:'Abdomen y zona lumbar',e:[
  ['Prepárate','Boca arriba, rodillas dobladas y pies apoyados.',4,0,0,'Boca arriba, rodillas dobladas'],
- ['Aplana','Aprieta el abdomen y pega la cintura al piso.',3,0,1,'Aplana la cintura'],
+ ['Aplana','Aprieta el abdomen y pega la cintura al piso. El hueco amarillo desaparece.',3,0,1,'Aplana la cintura'],
  ['Mantén','Sostén sin aguantar la respiración.',5,1,1,'Mantén'],
  ['Suelta','Relaja despacio y vuelve al inicio.',3,1,0,'Suelta despacio']]},
 {id:'knee1',n:'Una rodilla al pecho',zone:'Glúteos y zona lumbar',sides:['primera pierna','otra pierna'],e:[
@@ -56,7 +56,7 @@ const PROG=[
 const byId=id=>EX.find(x=>x.id===id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const day=(ms=Date.now())=>new Date(ms).toDateString();
 let cfg={off:[],voice:true,level:1,levelDay:'',safe:false,asked:'',msg:''},sessions=[],cur=null,view=1;
-let ex=null,mode='see',stage=0,round=0,t=0,on=true,pin=false,clock=0,lastN=0,wake=null;
+let ex=null,mode='see',stage=0,round=0,t=0,on=true,pin=false,clock=0,lastN=0,wake=null,cam=0;
 const save=()=>Datos.saveSettings({...cfg}),keep=()=>cur&&Datos.saveSession(cur);
 const plan=n=>Object.keys(PROG[n-1].x).filter(i=>!cfg.off.includes(i)).map(byId);
 // El nivel ganado hoy se abre mañana: hay que ver cómo responde el dolor al día siguiente.
@@ -99,7 +99,7 @@ function askEnd(){say('Sesión completa. ¿Cómo está tu espalda ahora?');ask('
  save();close()})}
 function close(){cur.closed=true;cur.end=Date.now();keep();cur=null;location.hash?location.hash='':home()}
 
-function openEx(id){ex=byId(id);$('cards').innerHTML='';$('home').hidden=true;$('play').hidden=false;$('name').textContent=ex.n;$('zone').textContent=ex.zone;
+function openEx(id){ex=byId(id);$('cards').innerHTML='';$('home').hidden=true;$('play').hidden=false;$('name').textContent=ex.n;$('zone').textContent=ex.zone;$('mov').hidden=id==='breath'||id==='cat';
  const p=plan(cur?.n||view),i=p.indexOf(ex);$('pos').textContent=inSession()?`Ejercicio ${i+1} de ${p.length}`:'Práctica libre';
  const g=inSession()&&cur.prog[id];setMode('see');round=g&&!g.done?Math.min(g.round,rounds()-1):0;ui();scrollTo(0,0);
  say(`${ex.n}. ${ex.e[0][1]} Mira el movimiento y toca empezar.`)}
@@ -119,8 +119,8 @@ function step(dt){const s=ex.e[stage],end=ex.e.length-1;t+=dt;
  if(mode==='see'){if(t>s[2]+1)pin?t=0:setStage(stage<end?stage+1:0);return}
  if(s[3]===1&&s[4]===1&&s[2]>=5){const n=Math.min(s[2],Math.floor(t)+1);if(n!==lastN&&n>1)say(String(n));lastN=n}
  if(t>=s[2]){if(stage<end)setStage(stage+1);else if(++round>=rounds()){t=s[2];finish()}else{track();setStage(1)}}}
-function paint(){const s=ex.e[stage],u=Math.min(1,calm&&mode==='see'?1:t/s[2]),e=u*u*(3-2*u),k=s[3]+(s[4]-s[3])*e,a=ex.first||1;
- $('stage').innerHTML=Figura(ex.id,{k,s:mode==='do'&&ex.sides&&round%2?-a:a,dir:u<1?Math.sign(s[4]-s[3]):0,to:s[4],time:clock});
+function paint(){cam+=((stage?1:0)-cam)*(calm?1:.07);const s=ex.e[stage],u=Math.min(1,calm&&mode==='see'?1:t/s[2]),e=u*u*(3-2*u),k=s[3]+(s[4]-s[3])*e,a=ex.first||1;
+ $('stage').innerHTML=Figura(ex.id,{k,s:mode==='do'&&ex.sides&&round%2?-a:a,dir:u<1?Math.sign(s[4]-s[3]):0,to:s[4],time:clock,cam});
  $('sec').textContent=Math.max(0,Math.ceil(s[2]-t));$('ring').style.strokeDashoffset=(100*u).toFixed(1);
  const bar=document.querySelector('#rail [aria-current] u');if(bar)bar.style.width=(u*100).toFixed(1)+'%'}
 const route=()=>{const h=location.hash.slice(1);byId(h)?openEx(h):home()};
@@ -144,7 +144,7 @@ $('hs').onclick=()=>{$('help').close();if(cur){cfg.msg='Descansa hoy. La próxim
 $('help').onclose=()=>{if(ex&&mode==='see')on=!calm};
 addEventListener('hashchange',route);
 let last=performance.now();const tick=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;if(!calm||ex)clock+=dt;
- if(ex){if(on)step(dt);if(ex)paint()}else plan(view).forEach((x,i)=>{const c=calm?3:(clock+i*.7)%8,u=c<1?0:c<3?(c-1)/2:c<5?1:c<7?(7-c)/2:0,el=$('m-'+x.id);if(el)el.innerHTML=Figura(x.id,{k:u*u*(3-2*u),s:x.first||1,time:clock})});
+ if(ex){if(on)step(dt);if(ex)paint()}else plan(view).forEach((x,i)=>{const c=calm?3:(clock+i*.7)%8,u=c<1?0:c<3?(c-1)/2:c<5?1:c<7?(7-c)/2:0,el=$('m-'+x.id);if(el)el.innerHTML=Figura(x.id,{k:u*u*(3-2*u),s:x.first||1,dir:c>1&&c<3?1:c>5&&c<7?-1:0,time:clock})});
  requestAnimationFrame(tick)};
 document.addEventListener('visibilitychange',()=>{wake=null;if(document.visibilityState==='visible'&&ex&&mode==='do'&&on)lock(true)});
 let prompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;$('install').hidden=false});
